@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>98th Oscars — Live Picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --gold: #C9A84C; --gold-light: #E8C97A; --gold-dim: #8B6914;
+  --black: #0a0806; --dark: #110e09; --surface: #1a160f; --surface2: #231e15;
+  --text: #EDE0C4; --text-dim: #9A8A6A; --selected: #2a2010;
+  --green: #3d7a52; --green-bg: rgba(61,122,82,0.15);
+  --red: #8B2020; --red-bg: rgba(139,32,32,0.15);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--black); color: var(--text); font-family: 'Cormorant Garamond', serif; min-height: 100vh; }
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.4;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+
+.screen { display: none; min-height: 100vh; flex-direction: column; }
+.screen.active { display: flex; }
+
+/* LOBBY */
+#screen-lobby {
+  align-items: center; justify-content: center; padding: 40px 20px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.08) 0%, transparent 65%);
+}
+.lobby-inner { max-width: 440px; width: 100%; text-align: center; }
+.trophy { font-size: 44px; display: block; margin-bottom: 10px; }
+.lobby-title { font-family: 'Cinzel', serif; font-size: clamp(26px,7vw,50px); color: var(--gold); font-weight: 900; text-shadow: 0 0 40px rgba(201,168,76,0.25); }
+.lobby-sub { font-style: italic; color: var(--text-dim); font-size: 15px; margin: 8px 0 32px; font-weight: 300; }
+.divider { display: flex; align-items: center; gap: 14px; margin: 24px 0; color: var(--gold-dim); font-size: 10px; letter-spacing: 4px; }
+.divider::before,.divider::after { content:''; flex:1; height:1px; background: rgba(201,168,76,0.2); }
+.input-group { margin-bottom: 14px; text-align: left; }
+.input-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-dim); display: block; margin-bottom: 6px; font-family: 'Cinzel', serif; }
+input[type=text] { width:100%; padding:13px 16px; background:var(--surface); border:1px solid rgba(201,168,76,0.2); border-radius:2px; color:var(--text); font-family:'Cormorant Garamond',serif; font-size:17px; outline:none; transition:border-color 0.2s; }
+input[type=text]:focus { border-color: rgba(201,168,76,0.5); }
+input[type=text]::placeholder { color: var(--text-dim); }
+.btn { font-family:'Cinzel',serif; font-size:10px; letter-spacing:3px; text-transform:uppercase; padding:13px 24px; border-radius:1px; cursor:pointer; transition:all 0.2s; border:1px solid; width:100%; margin-bottom:10px; }
+.btn-gold { background:var(--gold); color:var(--black); border-color:var(--gold); font-weight:700; }
+.btn-gold:hover { background:var(--gold-light); box-shadow:0 4px 24px rgba(201,168,76,0.3); }
+.btn-outline { background:transparent; color:var(--text-dim); border-color:rgba(201,168,76,0.25); }
+.btn-outline:hover { color:var(--text); border-color:rgba(201,168,76,0.5); }
+.error-msg { color:#c0504d; font-size:12px; font-style:italic; margin-top:6px; min-height:18px; }
+
+/* APP */
+#screen-app { flex-direction: column; }
+
+.app-header {
+  background: var(--surface); border-bottom: 1px solid rgba(201,168,76,0.15);
+  padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px; position: sticky; top: 0; z-index: 50;
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-title { font-family:'Cinzel',serif; font-size:12px; color:var(--gold); letter-spacing:2px; }
+.room-pill { background:rgba(201,168,76,0.12); border:1px solid rgba(201,168,76,0.3); border-radius:100px; padding:3px 12px; font-family:'Cinzel',serif; font-size:12px; color:var(--gold); letter-spacing:3px; }
+.header-right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.my-score-badge { background:rgba(201,168,76,0.1); border:1px solid rgba(201,168,76,0.25); border-radius:100px; padding:4px 14px; font-family:'Cinzel',serif; font-size:12px; color:var(--gold); display:flex; align-items:center; gap:5px; }
+.my-score-num { font-size:16px; font-weight:700; }
+.player-chips { display:flex; gap:4px; flex-wrap:wrap; align-items:center; }
+.player-chip { display:flex; align-items:center; gap:4px; background:var(--surface2); border:1px solid rgba(201,168,76,0.12); border-radius:100px; padding:3px 9px 3px 4px; font-size:12px; animation:popIn 0.3s ease; }
+.chip-avatar { width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--black); }
+@keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+
+.tabs { display:flex; border-bottom:1px solid rgba(201,168,76,0.12); background:var(--dark); position:sticky; top:52px; z-index:49; }
+.tab-btn { flex:1; padding:10px 6px; background:transparent; border:none; border-bottom:2px solid transparent; color:var(--text-dim); font-family:'Cinzel',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; }
+.tab-btn:hover { color:var(--text); }
+.tab-btn.active { color:var(--gold); border-bottom-color:var(--gold); }
+.tab-content { display:none; flex:1; }
+.tab-content.active { display:block; }
+
+/* PICKS */
+.picks-wrap { max-width:800px; margin:0 auto; padding:18px 14px 100px; }
+.picks-progress { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.picks-prog-bar { flex:1; height:2px; background:rgba(201,168,76,0.12); border-radius:1px; }
+.picks-prog-fill { height:100%; background:linear-gradient(90deg,var(--gold-dim),var(--gold)); border-radius:1px; transition:width 0.4s; }
+.picks-prog-label { font-family:'Cinzel',serif; font-size:12px; color:var(--gold); white-space:nowrap; }
+
+.category { margin-bottom:2px; border:1px solid rgba(201,168,76,0.1); border-radius:2px; overflow:hidden; }
+.cat-header { display:flex; align-items:center; padding:13px 16px; background:var(--surface); cursor:pointer; user-select:none; gap:8px; transition:background 0.15s; }
+.cat-header:hover { background:var(--surface2); }
+.cat-status-dot { width:7px; height:7px; border-radius:50%; background:rgba(201,168,76,0.15); flex-shrink:0; transition:background 0.3s; }
+.cat-status-dot.picked { background:var(--gold); }
+.cat-status-dot.correct { background:#4ade80; }
+.cat-status-dot.wrong { background:#f87171; }
+.cat-name { font-family:'Cinzel',serif; font-size:10px; letter-spacing:1.5px; color:var(--text); text-transform:uppercase; flex:1; min-width:0; }
+.pts-badge { font-family:'Cinzel',serif; font-size:9px; padding:2px 7px; border-radius:3px; border:1px solid; white-space:nowrap; flex-shrink:0; }
+.pts-major { color:#f59e0b; border-color:rgba(245,158,11,0.4); background:rgba(245,158,11,0.08); }
+.pts-craft  { color:#60a5fa; border-color:rgba(96,165,250,0.4);  background:rgba(96,165,250,0.08); }
+.pts-short  { color:#a78bfa; border-color:rgba(167,139,250,0.4); background:rgba(167,139,250,0.08); }
+.cat-pick-preview { font-style:italic; font-size:12px; color:var(--gold); max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cat-result-tag { font-size:11px; font-style:italic; padding:2px 7px; border-radius:3px; white-space:nowrap; flex-shrink:0; }
+.cat-result-tag.correct { background:var(--green-bg); color:#4ade80; }
+.cat-result-tag.wrong   { background:var(--red-bg);   color:#f87171; }
+.cat-chevron { color:var(--gold-dim); font-size:9px; transition:transform 0.3s; flex-shrink:0; }
+.category.open .cat-chevron { transform:rotate(180deg); }
+
+.nominees { display:none; background:var(--dark); }
+.category.open .nominees { display:block; }
+.nominee { display:flex; align-items:center; padding:11px 16px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.03); gap:11px; transition:background 0.15s; }
+.nominee:last-child { border-bottom:none; }
+.nominee:hover { background:rgba(201,168,76,0.04); }
+.nominee.my-pick { background:var(--selected); }
+.nominee.winner { background:rgba(61,122,82,0.1); }
+.nominee.winner.my-pick { background:rgba(61,122,82,0.2); }
+.radio { width:17px; height:17px; border:1px solid rgba(201,168,76,0.25); border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+.nominee.my-pick .radio { border-color:var(--gold); background:rgba(201,168,76,0.12); }
+.radio-dot { width:7px; height:7px; border-radius:50%; background:var(--gold); opacity:0; transform:scale(0); transition:all 0.2s; }
+.nominee.my-pick .radio-dot { opacity:1; transform:scale(1); }
+.nom-info { flex:1; min-width:0; }
+.nom-title { font-size:14px; font-weight:600; color:var(--text); line-height:1.3; }
+.nominee.my-pick .nom-title { color:var(--gold-light); }
+.nominee.winner .nom-title { color:#4ade80; }
+.nom-detail { font-size:11px; color:var(--text-dim); font-style:italic; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nom-winner-star { font-size:13px; flex-shrink:0; }
+
+/* LEADERBOARD */
+.leaderboard-wrap { max-width:680px; margin:0 auto; padding:22px 14px 100px; }
+.lb-header { text-align:center; margin-bottom:24px; }
+.lb-title { font-family:'Cinzel',serif; font-size:18px; color:var(--gold); letter-spacing:2px; }
+.lb-sub { font-size:13px; color:var(--text-dim); font-style:italic; margin-top:4px; }
+.lb-card { display:flex; align-items:center; gap:14px; padding:14px 18px; background:var(--surface); border:1px solid rgba(201,168,76,0.1); border-radius:2px; margin-bottom:4px; position:relative; overflow:hidden; transition:all 0.3s; }
+.lb-card.rank-1 { border-color:rgba(201,168,76,0.5); background:linear-gradient(135deg,rgba(201,168,76,0.08),var(--surface)); }
+.lb-card.rank-2 { border-color:rgba(180,180,190,0.3); }
+.lb-card.rank-3 { border-color:rgba(180,120,60,0.3); }
+.lb-card.is-me   { outline:1px solid rgba(201,168,76,0.25); }
+.lb-rank { font-family:'Cinzel',serif; font-size:18px; font-weight:700; width:28px; text-align:center; flex-shrink:0; }
+.lb-rank.r1 { color:var(--gold); }
+.lb-rank.r2 { color:#b4b4be; }
+.lb-rank.r3 { color:#b4783c; }
+.lb-rank.rn { color:var(--text-dim); font-size:13px; }
+.lb-avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:var(--black); flex-shrink:0; }
+.lb-name { flex:1; font-size:16px; font-weight:600; }
+.lb-you { font-size:10px; font-style:italic; color:var(--text-dim); margin-left:5px; }
+.lb-stats { text-align:right; }
+.lb-score { font-family:'Cinzel',serif; font-size:22px; color:var(--gold); font-weight:700; }
+.lb-correct { font-size:12px; color:var(--text-dim); font-style:italic; }
+.lb-prog-bar { position:absolute; bottom:0; left:0; height:2px; background:linear-gradient(90deg,var(--gold-dim),var(--gold)); transition:width 0.6s ease; }
+.lb-empty { text-align:center; padding:60px 20px; color:var(--text-dim); font-style:italic; }
+
+/* Scoring legend in leaderboard */
+.score-legend { display:flex; gap:8px; justify-content:center; margin-bottom:20px; flex-wrap:wrap; }
+.score-legend-item { display:flex; align-items:center; gap:6px; padding:6px 12px; background:var(--surface); border:1px solid rgba(201,168,76,0.1); border-radius:100px; font-size:12px; }
+
+/* HOST PANEL */
+.host-wrap { max-width:680px; margin:0 auto; padding:22px 14px 100px; }
+.panel-section { margin-bottom:28px; }
+.panel-title { font-family:'Cinzel',serif; font-size:11px; letter-spacing:2px; color:var(--gold); text-transform:uppercase; margin-bottom:14px; padding-bottom:8px; border-bottom:1px solid rgba(201,168,76,0.15); }
+.invite-box { background:var(--surface); border:1px solid rgba(201,168,76,0.2); border-radius:2px; padding:18px; text-align:center; }
+.invite-code-big { font-family:'Cinzel',serif; font-size:32px; color:var(--gold); letter-spacing:8px; }
+.invite-url { background:var(--dark); border:1px solid rgba(201,168,76,0.1); border-radius:2px; padding:8px 12px; font-size:12px; color:var(--text-dim); font-family:monospace; word-break:break-all; margin:10px 0; text-align:left; }
+.invite-btns { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+#qr-container { display:none; justify-content:center; margin-top:14px; }
+#qr-container canvas, #qr-container img { border:6px solid white; border-radius:4px; }
+.copy-fallback { display:none; margin-top:10px; }
+.copy-fallback textarea { width:100%; background:var(--dark); border:1px solid rgba(201,168,76,0.3); border-radius:2px; color:var(--gold); font-family:monospace; font-size:13px; padding:8px 10px; resize:none; outline:none; }
+.copy-fallback-hint { font-size:11px; color:var(--text-dim); font-style:italic; margin-top:4px; }
+
+/* Scoring config cards */
+.score-config-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+.score-config-card { background:var(--surface); border:1px solid rgba(201,168,76,0.15); border-radius:2px; padding:14px 10px; text-align:center; }
+.score-config-pts { font-family:'Cinzel',serif; font-size:24px; font-weight:700; margin-bottom:6px; }
+.score-config-label { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--text-dim); margin-bottom:4px; }
+.score-config-note { font-size:11px; color:var(--text-dim); font-style:italic; }
+
+/* Winner entry list */
+.winner-list { display:flex; flex-direction:column; gap:3px; }
+.winner-row { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--surface); border:1px solid rgba(201,168,76,0.1); border-radius:2px; }
+.winner-cat-name { font-family:'Cinzel',serif; font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); width:160px; flex-shrink:0; line-height:1.4; }
+.winner-cat-pts { flex-shrink:0; }
+.winner-select { flex:1; background:var(--dark); border:1px solid rgba(201,168,76,0.15); border-radius:2px; color:var(--text); font-family:'Cormorant Garamond',serif; font-size:14px; padding:5px 8px; outline:none; cursor:pointer; transition:border-color 0.2s; }
+.winner-select:focus { border-color:rgba(201,168,76,0.4); }
+.winner-check { font-size:15px; flex-shrink:0; width:20px; text-align:center; }
+
+/* MODAL */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:500; align-items:center; justify-content:center; padding:16px; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--surface); border:1px solid rgba(201,168,76,0.25); border-radius:2px; max-width:580px; width:100%; max-height:88vh; overflow-y:auto; padding:28px; }
+.modal-title { font-family:'Cinzel',serif; font-size:17px; color:var(--gold); margin-bottom:5px; }
+.modal-sub { font-size:13px; color:var(--text-dim); font-style:italic; margin-bottom:20px; }
+.summary-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05); gap:10px; }
+.summary-row:last-child { border-bottom:none; }
+.summary-cat { font-family:'Cinzel',serif; font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-dim); flex-shrink:0; width:150px; line-height:1.5; }
+.summary-right { display:flex; align-items:center; gap:8px; text-align:right; flex-wrap:wrap; justify-content:flex-end; }
+.summary-pick { font-size:14px; color:var(--gold-light); font-style:italic; }
+.summary-pick.correct { color:#4ade80; }
+.summary-pick.wrong   { color:#f87171; }
+.result-label { font-family:'Cinzel',serif; font-size:10px; padding:2px 7px; border-radius:3px; }
+.result-correct { background:var(--green-bg); color:#4ade80; border:1px solid rgba(74,222,128,0.2); }
+.result-wrong   { background:var(--red-bg);   color:#f87171; border:1px solid rgba(248,113,113,0.2); }
+.modal-footer { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+.modal-score-total { text-align:center; padding:16px; background:rgba(201,168,76,0.06); border:1px solid rgba(201,168,76,0.2); border-radius:2px; margin-bottom:16px; }
+.modal-score-num { font-family:'Cinzel',serif; font-size:36px; color:var(--gold); font-weight:700; }
+.modal-score-label { font-size:12px; color:var(--text-dim); font-style:italic; }
+
+/* BOTTOM BAR */
+.bottom-bar { position:fixed; bottom:0; left:0; right:0; background:linear-gradient(to top,rgba(10,8,6,0.98),rgba(10,8,6,0.88)); backdrop-filter:blur(12px); border-top:1px solid rgba(201,168,76,0.15); padding:10px 14px; display:flex; justify-content:center; gap:8px; z-index:100; }
+.btn-xs { font-family:'Cinzel',serif; font-size:9px; letter-spacing:2px; text-transform:uppercase; padding:9px 18px; border-radius:1px; cursor:pointer; border:1px solid; transition:all 0.2s; }
+.btn-xs-gold { background:var(--gold); color:var(--black); border-color:var(--gold); font-weight:700; }
+.btn-xs-gold:hover { background:var(--gold-light); }
+.btn-xs-outline { background:transparent; color:var(--text-dim); border-color:rgba(201,168,76,0.2); }
+.btn-xs-outline:hover { color:var(--text); border-color:rgba(201,168,76,0.5); }
+
+/* TOAST */
+.toast { position:fixed; bottom:74px; left:50%; transform:translateX(-50%) translateY(16px); background:var(--surface2); border:1px solid rgba(201,168,76,0.3); border-radius:2px; padding:9px 18px; font-size:13px; font-style:italic; color:var(--gold); opacity:0; transition:all 0.25s; z-index:600; white-space:nowrap; pointer-events:none; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+@media(max-width:480px) {
+  .score-config-grid { grid-template-columns:1fr 1fr; }
+  .winner-cat-name { width:110px; }
+  .modal { padding:18px; }
+  .summary-cat { width:120px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div class="screen active" id="screen-lobby">
+  <div class="lobby-inner">
+    <span class="trophy">🏆</span>
+    <div class="lobby-title">98th Oscars</div>
+    <p class="lobby-sub">Live Group Picks — March 15, 2026</p>
+    <div class="input-group">
+      <label class="input-label">Your Name</label>
+      <input type="text" id="input-name" placeholder="e.g. Alex" maxlength="20" />
+    </div>
+    <button class="btn btn-gold" onclick="createRoom()">🎬 Host a Room</button>
+    <div class="divider">or join existing</div>
+    <div class="input-group">
+      <label class="input-label">Room Code</label>
+      <input type="text" id="input-code" placeholder="e.g. STAR" maxlength="6" style="text-transform:uppercase;letter-spacing:4px;" />
+    </div>
+    <button class="btn btn-outline" onclick="joinRoom()">Join Room</button>
+    <div class="error-msg" id="lobby-error"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="screen" id="screen-app">
+  <div class="app-header">
+    <div class="header-left">
+      <span class="header-title">98th Oscars</span>
+      <span class="room-pill" id="header-room-code"></span>
+    </div>
+    <div class="header-right">
+      <div class="my-score-badge">
+        🏆 <span class="my-score-num" id="header-my-score">0</span>
+        <span style="font-size:10px;color:var(--text-dim);font-family:'Cinzel',serif;letter-spacing:1px">pts</span>
+      </div>
+      <div class="player-chips" id="header-players"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('picks',this)">My Picks</button>
+    <button class="tab-btn" onclick="switchTab('leaderboard',this)">Leaderboard</button>
+    <button class="tab-btn" id="tab-host-btn" onclick="switchTab('host',this)" style="display:none">Host Panel</button>
+  </div>
+
+  <!-- PICKS TAB -->
+  <div class="tab-content active" id="tab-picks">
+    <div class="picks-wrap">
+      <div class="picks-progress">
+        <span style="font-size:12px;color:var(--text-dim);font-style:italic" id="picks-label">0 of 24 picked</span>
+        <div class="picks-prog-bar"><div class="picks-prog-fill" id="picks-prog-fill" style="width:0%"></div></div>
+        <span class="picks-prog-label" id="picks-prog-pct">0%</span>
+      </div>
+      <div id="categories-list"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD TAB -->
+  <div class="tab-content" id="tab-leaderboard">
+    <div class="leaderboard-wrap">
+      <div class="lb-header">
+        <div class="lb-title">Leaderboard</div>
+        <div class="lb-sub" id="lb-subtitle">Scores update live as winners are revealed</div>
+      </div>
+      <div class="score-legend">
+        <div class="score-legend-item"><span class="pts-badge pts-major">5 pts</span><span style="font-size:12px;color:var(--text-dim)">Major Awards</span></div>
+        <div class="score-legend-item"><span class="pts-badge pts-craft">3 pts</span><span style="font-size:12px;color:var(--text-dim)">Craft Awards</span></div>
+        <div class="score-legend-item"><span class="pts-badge pts-short">1 pt</span><span style="font-size:12px;color:var(--text-dim)">Short Films</span></div>
+      </div>
+      <div id="lb-list"></div>
+    </div>
+  </div>
+
+  <!-- HOST PANEL TAB -->
+  <div class="tab-content" id="tab-host">
+    <div class="host-wrap">
+
+      <div class="panel-section">
+        <div class="panel-title">Invite Players</div>
+        <div class="invite-box">
+          <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;font-family:'Cinzel',serif">Room Code</div>
+          <div class="invite-code-big" id="host-code-display"></div>
+          <div style="font-size:12px;color:var(--text-dim);font-style:italic;margin:8px 0 14px">Friends open this page and enter the code above to join</div>
+          <div class="invite-btns">
+            <button class="btn-xs btn-xs-outline" onclick="toggleQR()">📱 Show QR Code</button>
+          </div>
+          <div id="qr-container" style="display:none;flex-direction:column;align-items:center;margin-top:16px;gap:10px;">
+            <div id="qr-canvas-wrap"></div>
+            <div style="font-size:12px;color:var(--text-dim);font-style:italic;">Scan to see the room code</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Scoring System</div>
+        <div class="score-config-grid">
+          <div class="score-config-card">
+            <div class="score-config-pts pts-badge pts-major" style="display:inline-block;margin-bottom:8px;font-size:20px;padding:4px 12px">5 pts</div>
+            <div class="score-config-label">Major Awards</div>
+            <div class="score-config-note">Best Picture, Director, all 4 Acting categories</div>
+          </div>
+          <div class="score-config-card">
+            <div class="score-config-pts pts-badge pts-craft" style="display:inline-block;margin-bottom:8px;font-size:20px;padding:4px 12px">3 pts</div>
+            <div class="score-config-label">Craft Awards</div>
+            <div class="score-config-note">Screenplay, Editing, Cinematography, Score, etc.</div>
+          </div>
+          <div class="score-config-card">
+            <div class="score-config-pts pts-badge pts-short" style="display:inline-block;margin-bottom:8px;font-size:20px;padding:4px 12px">1 pt</div>
+            <div class="score-config-label">Short Films</div>
+            <div class="score-config-note">Animated, Live Action &amp; Documentary Shorts</div>
+          </div>
+        </div>
+        <div style="padding:10px 14px;background:var(--dark);border:1px solid rgba(201,168,76,0.1);border-radius:2px;font-size:12px;color:var(--text-dim);font-style:italic">
+          Maximum possible score: <strong style="color:var(--gold);font-style:normal" id="max-score-display"></strong>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">Enter Winners <span style="font-size:9px;font-weight:300;color:var(--text-dim);letter-spacing:1px">(scores update live for all players)</span></div>
+        <div class="winner-list" id="winner-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn-xs btn-xs-outline" onclick="clearMyPicks()">Clear Picks</button>
+    <button class="btn-xs btn-xs-gold" onclick="showBallot()">View My Ballot</button>
+  </div>
+</div>
+
+<!-- BALLOT MODAL -->
+<div class="modal-overlay" id="modal-ballot">
+  <div class="modal">
+    <div class="modal-title">My Oscar Ballot</div>
+    <div class="modal-sub" id="ballot-sub"></div>
+    <div id="ballot-score-summary"></div>
+    <div id="ballot-rows"></div>
+    <div class="modal-footer">
+      <button class="btn-xs btn-xs-outline" onclick="closeModal('modal-ballot')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CATEGORIES DATA ─────────────────────────────────────────────────────────
+const CATS = [
+  {id:'best-picture',     name:'Best Picture',                group:'major', noms:[{t:'Bugonia'},{t:'F1'},{t:'Frankenstein'},{t:'Hamnet'},{t:'Marty Supreme'},{t:'One Battle After Another'},{t:'The Secret Agent'},{t:'Sentimental Value'},{t:'Sinners'},{t:'Train Dreams'}]},
+  {id:'actor-lead',       name:'Actor — Leading Role',        group:'major', noms:[{t:'Timothée Chalamet',d:'Marty Supreme'},{t:'Leonardo DiCaprio',d:'One Battle After Another'},{t:'Ethan Hawke',d:'Blue Moon'},{t:'Michael B. Jordan',d:'Sinners'},{t:'Wagner Moura',d:'The Secret Agent'}]},
+  {id:'actress-lead',     name:'Actress — Leading Role',      group:'major', noms:[{t:'Jessie Buckley',d:'Hamnet'},{t:'Rose Byrne',d:"If I Had Legs I'd Kick You"},{t:'Kate Hudson',d:'Song Sung Blue'},{t:'Renate Reinsve',d:'Sentimental Value'},{t:'Emma Stone',d:'Bugonia'}]},
+  {id:'actor-supp',       name:'Actor — Supporting Role',     group:'major', noms:[{t:'Benicio Del Toro',d:'One Battle After Another'},{t:'Jacob Elordi',d:'Frankenstein'},{t:'Delroy Lindo',d:'Sinners'},{t:'Sean Penn',d:'One Battle After Another'},{t:'Stellan Skarsgård',d:'Sentimental Value'}]},
+  {id:'actress-supp',     name:'Actress — Supporting Role',   group:'major', noms:[{t:'Elle Fanning',d:'Sentimental Value'},{t:'Inga Ibsdotter Lilleaas',d:'Sentimental Value'},{t:'Amy Madigan',d:'Weapons'},{t:'Wunmi Mosaku',d:'Sinners'},{t:'Teyana Taylor',d:'One Battle After Another'}]},
+  {id:'directing',        name:'Directing',                   group:'major', noms:[{t:'Chloé Zhao',d:'Hamnet'},{t:'Josh Safdie',d:'Marty Supreme'},{t:'Paul Thomas Anderson',d:'One Battle After Another'},{t:'Joachim Trier',d:'Sentimental Value'},{t:'Ryan Coogler',d:'Sinners'}]},
+  {id:'orig-screenplay',  name:'Original Screenplay',         group:'craft', noms:[{t:'Blue Moon',d:'Richard Linklater'},{t:'Marty Supreme',d:'Josh Safdie & Ronald Bronstein'},{t:'Sinners',d:'Ryan Coogler'},{t:'The Smashing Machine',d:'Benny Safdie'},{t:'Weapons',d:'Zach Cregger'}]},
+  {id:'adapt-screenplay', name:'Adapted Screenplay',          group:'craft', noms:[{t:'Bugonia',d:'Will Tracy'},{t:'Frankenstein',d:'Guillermo del Toro'},{t:'Hamnet',d:"Chloé Zhao & Maggie O'Farrell"},{t:'One Battle After Another',d:'Paul Thomas Anderson'},{t:'Train Dreams',d:'Clint Bentley'}]},
+  {id:'animated-feature', name:'Animated Feature Film',       group:'craft', noms:[{t:'Arco'},{t:'Elio'},{t:'KPop Demon Hunters'},{t:'Little Amélie or the Character of Rain'},{t:'Zootopia 2'}]},
+  {id:'international',    name:'International Feature Film',  group:'craft', noms:[{t:'The Secret Agent',d:'Brazil'},{t:'It Was Just an Accident',d:'France'},{t:'Sentimental Value',d:'Norway'},{t:'Sirāt',d:'Spain'},{t:'The Voice of Hind Rajab',d:'Tunisia'}]},
+  {id:'documentary',      name:'Documentary Feature Film',    group:'craft', noms:[{t:'The Alabama Solution'},{t:'Come See Me in the Good Light'},{t:'Cutting Through Rocks'},{t:'Mr. Nobody Against Putin'},{t:'The Perfect Neighbor'}]},
+  {id:'cinematography',   name:'Cinematography',              group:'craft', noms:[{t:'Frankenstein',d:'Dan Laustsen'},{t:'Marty Supreme',d:'Darius Khondji'},{t:'One Battle After Another',d:'Michael Bauman'},{t:'Sinners',d:'Autumn Durald Arkapaw'},{t:'Train Dreams',d:'Adolpho Veloso'}]},
+  {id:'film-editing',     name:'Film Editing',                group:'craft', noms:[{t:'F1',d:'Stephen Mirrione'},{t:'Marty Supreme',d:'Ronald Bronstein & Josh Safdie'},{t:'One Battle After Another',d:'Andy Jurgensen'},{t:'Sentimental Value',d:'Olivier Bugge Coutté'},{t:'Sinners',d:'Michael P. Shawver'}]},
+  {id:'production-design',name:'Production Design',           group:'craft', noms:[{t:'Frankenstein',d:'Tamara Deverell'},{t:'Hamnet',d:'Fiona Crombie'},{t:'Marty Supreme',d:'Jack Fisk'},{t:'One Battle After Another',d:'Florencia Martin'},{t:'Sinners',d:'Hannah Beachler'}]},
+  {id:'costume-design',   name:'Costume Design',              group:'craft', noms:[{t:'Avatar: Fire and Ash',d:'Deborah L. Scott'},{t:'Frankenstein',d:'Kate Hawley'},{t:'Hamnet',d:'Malgosia Turzanska'},{t:'Marty Supreme',d:'Miyako Bellizzi'},{t:'Sinners',d:'Ruth E. Carter'}]},
+  {id:'makeup',           name:'Makeup and Hairstyling',      group:'craft', noms:[{t:'Frankenstein',d:'Mike Hill, Jordan Samuel, Cliona Furey'},{t:'Kokuho'},{t:'Sinners',d:'Ken Diaz, Mike Fontaine, Shunika Terry'},{t:'The Smashing Machine',d:'Kazu Hiro et al.'},{t:'The Ugly Stepsister'}]},
+  {id:'orig-score',       name:'Original Score',              group:'craft', noms:[{t:'Bugonia',d:'Jerskin Fendrix'},{t:'Frankenstein',d:'Alexandre Desplat'},{t:'Hamnet',d:'Max Richter'},{t:'One Battle After Another',d:'Jonny Greenwood'},{t:'Sinners',d:'Ludwig Göransson'}]},
+  {id:'orig-song',        name:'Original Song',               group:'craft', noms:[{t:'"Dear Me"',d:'Diane Warren'},{t:'"Golden"',d:'EJAE et al. — KPop Demon Hunters'},{t:'"I Lied To You"',d:'Saadiq & Göransson — Sinners'},{t:'"Sweet Dreams Of Joy"',d:'Nicholas Pike'},{t:'"Train Dreams"',d:'Nick Cave & Bryce Dessner'}]},
+  {id:'sound',            name:'Sound',                       group:'craft', noms:[{t:'F1'},{t:'Frankenstein'},{t:'One Battle After Another'},{t:'Sinners'},{t:'Sirāt'}]},
+  {id:'visual-effects',   name:'Visual Effects',              group:'craft', noms:[{t:'Avatar: Fire and Ash'},{t:'F1'},{t:'Jurassic World Rebirth'},{t:'The Lost Bus'},{t:'Sinners'}]},
+  {id:'casting',          name:'Casting',                     group:'craft', noms:[{t:'Hamnet',d:'Nina Gold'},{t:'Marty Supreme',d:'Jennifer Venditti'},{t:'One Battle After Another',d:'Cassandra Kulukundis'},{t:'The Secret Agent',d:'Gabriel Domingues'},{t:'Sinners',d:'Francine Maisler'}]},
+  {id:'animated-short',   name:'Animated Short Film',         group:'short', noms:[{t:'Butterfly'},{t:'Forevergreen'},{t:'The Girl Who Cried Pearls'},{t:'Retirement Plan'},{t:'The Three Sisters'}]},
+  {id:'live-action-short',name:'Live Action Short Film',      group:'short', noms:[{t:"Butcher's Stain"},{t:'A Friend of Dorothy'},{t:"Jane Austen's Period Drama"},{t:'The Singers'},{t:'Two People Exchanging Saliva'}]},
+  {id:'doc-short',        name:'Documentary Short Film',      group:'short', noms:[{t:'All the Empty Rooms'},{t:'Armed Only with a Camera'},{t:'Children No More'},{t:'The Devil Is Busy'},{t:'Perfectly a Strangeness'}]},
+];
+
+const PTS = { major: 5, craft: 3, short: 1 };
+const COLORS = ['#C9A84C','#60a5fa','#f97316','#a78bfa','#4ade80','#f87171','#38bdf8','#fb923c','#c084fc','#34d399'];
+const MAX_SCORE = CATS.reduce((s,c) => s + PTS[c.group], 0);
+
+// ── STATE ───────────────────────────────────────────────────────────────────
+let myName='', myId='', roomCode='', isHost=false;
+let myPicks = {};
+let roomData = null;
+let pollTimer = null;
+let qrDone = false;
+
+function pts(group) { return PTS[group] || 1; }
+
+function calcScore(picks, winners) {
+  let score=0, correct=0;
+  CATS.forEach(c => {
+    const w = winners?.[c.id];
+    if (w === undefined || w === null) return;
+    if (picks?.[c.id] === w) { score += pts(c.group); correct++; }
+  });
+  return {score, correct};
+}
+
+// ── STORAGE ─────────────────────────────────────────────────────────────────
+async function saveRoom(data) {
+  try { await window.storage.set('room:'+roomCode, JSON.stringify(data), true); } catch(e){}
+}
+async function loadRoom() {
+  try { const r = await window.storage.get('room:'+roomCode, true); return r ? JSON.parse(r.value) : null; } catch(e){ return null; }
+}
+
+// ── LOBBY ───────────────────────────────────────────────────────────────────
+function genCode() {
+  return Array.from({length:4}, ()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+}
+async function createRoom() {
+  const name = document.getElementById('input-name').value.trim();
+  if (!name) { document.getElementById('lobby-error').textContent='Please enter your name.'; return; }
+  myName=name; myId='p_'+Date.now(); roomCode=genCode(); isHost=true;
+  const data = { code:roomCode, host:myId, players:{ [myId]:{name,color:COLORS[0],id:myId,picks:{}} }, winners:{}, created:Date.now() };
+  await saveRoom(data); roomData=data; enterApp();
+}
+async function joinRoom() {
+  const name = document.getElementById('input-name').value.trim();
+  const code = document.getElementById('input-code').value.trim().toUpperCase();
+  if (!name) { document.getElementById('lobby-error').textContent='Please enter your name.'; return; }
+  if (!code) { document.getElementById('lobby-error').textContent='Please enter a room code.'; return; }
+  roomCode=code;
+  const data = await loadRoom();
+  if (!data) { document.getElementById('lobby-error').textContent='Room not found. Check the code!'; return; }
+  myName=name; myId='p_'+Date.now(); isHost=false;
+  const idx = Object.keys(data.players).length % COLORS.length;
+  data.players[myId] = {name, color:COLORS[idx], id:myId, picks:{}};
+  await saveRoom(data); roomData=data; enterApp();
+}
+
+// ── APP INIT ─────────────────────────────────────────────────────────────────
+function enterApp() {
+  document.getElementById('screen-lobby').classList.remove('active');
+  document.getElementById('screen-app').classList.add('active');
+  document.getElementById('header-room-code').textContent = roomCode;
+  document.getElementById('max-score-display').textContent = MAX_SCORE + ' pts';
+  if (isHost) { document.getElementById('tab-host-btn').style.display=''; buildHostPanel(); }
+  buildCategories();
+  refreshUI();
+  pollTimer = setInterval(poll, 3500);
+}
+async function poll() {
+  const fresh = await loadRoom(); if (!fresh) return;
+  // Preserve my picks in room
+  if (fresh.players[myId]) fresh.players[myId].picks = myPicks;
+  roomData = fresh;
+  refreshUI();
+  updateCatResults();
+}
+function refreshUI() {
+  if (!roomData) return;
+  const {score} = calcScore(myPicks, roomData.winners||{});
+  document.getElementById('header-my-score').textContent = score;
+  const pEl = document.getElementById('header-players');
+  pEl.innerHTML = Object.values(roomData.players).map(p=>
+    `<div class="player-chip"><div class="chip-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div><span>${p.name}</span></div>`
+  ).join('');
+  updateLeaderboard();
+}
+
+// ── CATEGORIES ──────────────────────────────────────────────────────────────
+function buildCategories() {
+  document.getElementById('categories-list').innerHTML = CATS.map(cat => {
+    const pcls = cat.group==='major'?'pts-major':cat.group==='craft'?'pts-craft':'pts-short';
+    return `
+    <div class="category" id="cat-${cat.id}">
+      <div class="cat-header" onclick="toggleCat('${cat.id}')">
+        <div class="cat-status-dot" id="dot-${cat.id}"></div>
+        <div class="cat-name">${cat.name}</div>
+        <span class="pts-badge ${pcls}">${pts(cat.group)}pt${pts(cat.group)>1?'s':''}</span>
+        <span class="cat-pick-preview" id="prev-${cat.id}"></span>
+        <span class="cat-result-tag" id="rtag-${cat.id}" style="display:none"></span>
+        <span class="cat-chevron">▼</span>
+      </div>
+      <div class="nominees" id="noms-${cat.id}">
+        ${cat.noms.map((n,i)=>`
+          <div class="nominee" id="nom-${cat.id}-${i}" onclick="pickNom('${cat.id}',${i})">
+            <div class="radio"><div class="radio-dot"></div></div>
+            <div class="nom-info">
+              <div class="nom-title">${n.t}</div>
+              ${n.d?`<div class="nom-detail">${n.d}</div>`:''}
+            </div>
+            <span id="wstar-${cat.id}-${i}" style="display:none;font-size:13px">🏆</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  updatePicksProgress();
+}
+
+function toggleCat(id) { document.getElementById('cat-'+id).classList.toggle('open'); }
+
+function pickNom(catId, idx) {
+  const winners = roomData?.winners||{};
+  if (winners[catId] !== undefined && winners[catId] !== null) {
+    showToast('Winner already announced — this category is locked.'); return;
+  }
+  myPicks[catId] = idx;
+  if (roomData?.players?.[myId]) { roomData.players[myId].picks = myPicks; saveRoom(roomData); }
+  renderPick(catId, idx);
+  updatePicksProgress();
+  refreshUI();
+}
+
+function renderPick(catId, idx) {
+  const cat = CATS.find(c=>c.id===catId);
+  document.querySelectorAll(`#noms-${catId} .nominee`).forEach((el,i)=>el.classList.toggle('my-pick',i===idx));
+  const prev = document.getElementById('prev-'+catId);
+  if (prev) prev.textContent = idx!==undefined ? '★ '+cat.noms[idx].t : '';
+  const dot = document.getElementById('dot-'+catId);
+  if (dot && !dot.classList.contains('correct') && !dot.classList.contains('wrong'))
+    dot.classList.toggle('picked', idx!==undefined);
+}
+
+function updatePicksProgress() {
+  const n = Object.keys(myPicks).length, tot = CATS.length;
+  const pct = Math.round(n/tot*100);
+  document.getElementById('picks-label').textContent = `${n} of ${tot} picked`;
+  document.getElementById('picks-prog-fill').style.width = pct+'%';
+  document.getElementById('picks-prog-pct').textContent = pct+'%';
+}
+
+function updateCatResults() {
+  const winners = roomData?.winners||{};
+  CATS.forEach(cat => {
+    const w = winners[cat.id];
+    if (w===undefined||w===null) return;
+    const myPick = myPicks[cat.id];
+    const isCorrect = myPick===w;
+    // Highlight winner & lock
+    cat.noms.forEach((_,i)=>{
+      const el = document.getElementById(`nom-${cat.id}-${i}`);
+      const star = document.getElementById(`wstar-${cat.id}-${i}`);
+      if (!el) return;
+      el.classList.toggle('winner', i===w);
+      el.style.pointerEvents = 'none';
+      if (star) star.style.display = i===w?'':'none';
+    });
+    // Status dot
+    const dot = document.getElementById('dot-'+cat.id);
+    if (dot && myPick!==undefined) {
+      dot.classList.remove('picked');
+      dot.classList.toggle('correct', isCorrect);
+      dot.classList.toggle('wrong', !isCorrect);
+    }
+    // Result tag
+    const tag = document.getElementById('rtag-'+cat.id);
+    if (tag && myPick!==undefined) {
+      const p = pts(cat.group);
+      tag.style.display=''; tag.className='cat-result-tag '+(isCorrect?'correct':'wrong');
+      tag.textContent = isCorrect ? `+${p}pt${p>1?'s':''}` : '✗';
+    }
+  });
+}
+
+function clearMyPicks() {
+  if (!confirm('Clear all your picks?')) return;
+  myPicks = {};
+  if (roomData?.players?.[myId]) { roomData.players[myId].picks={}; saveRoom(roomData); }
+  CATS.forEach(cat=>renderPick(cat.id, undefined));
+  document.querySelectorAll('.cat-status-dot').forEach(d=>d.className='cat-status-dot');
+  document.querySelectorAll('.cat-result-tag').forEach(t=>t.style.display='none');
+  updatePicksProgress(); refreshUI();
+}
+
+// ── LEADERBOARD ──────────────────────────────────────────────────────────────
+function updateLeaderboard() {
+  if (!roomData) return;
+  const winners = roomData.winners||{};
+  const revealed = Object.values(winners).filter(v=>v!==null&&v!==undefined).length;
+  document.getElementById('lb-subtitle').textContent =
+    revealed>0 ? `${revealed} of ${CATS.length} winners revealed` : 'Waiting for host to reveal winners…';
+
+  const players = Object.values(roomData.players).map(p=>{
+    const picks = p.id===myId ? myPicks : (p.picks||{});
+    const {score,correct} = calcScore(picks, winners);
+    return {...p, score, correct};
+  }).sort((a,b)=>b.score-a.score||b.correct-a.correct);
+
+  const maxScore = players[0]?.score||1;
+  const list = document.getElementById('lb-list');
+  if (!players.length) { list.innerHTML='<div class="lb-empty">No players yet.</div>'; return; }
+
+  list.innerHTML = players.map((p,i)=>{
+    const rank=i+1;
+    const sym = rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank;
+    const rcls = rank<=3?'r'+rank:'rn';
+    const isMe = p.id===myId;
+    const barPct = maxScore>0 ? Math.round((p.score/maxScore)*100) : 0;
+    return `
+    <div class="lb-card ${rank<=3?'rank-'+rank:'rank-n'} ${isMe?'is-me':''}">
+      <div class="lb-rank ${rcls}">${sym}</div>
+      <div class="lb-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
+      <div class="lb-name">${p.name}${isMe?'<span class="lb-you">(you)</span>':''}</div>
+      <div class="lb-stats">
+        <div class="lb-score">${p.score}</div>
+        <div class="lb-correct">${p.correct} correct${revealed>0?' / '+revealed+' revealed':''}</div>
+      </div>
+      <div class="lb-prog-bar" style="width:${barPct}%"></div>
+    </div>`;
+  }).join('');
+}
+
+// ── HOST PANEL ───────────────────────────────────────────────────────────────
+function buildWinnerList() {
+  const wl = document.getElementById('winner-list'); if (!wl) return;
+  const winners = roomData?.winners||{};
+  wl.innerHTML = CATS.map(cat=>{
+    const pcls = cat.group==='major'?'pts-major':cat.group==='craft'?'pts-craft':'pts-short';
+    const w = winners[cat.id];
+    return `
+    <div class="winner-row">
+      <div class="winner-cat-name">${cat.name}</div>
+      <span class="pts-badge ${pcls} winner-cat-pts">${pts(cat.group)}pt${pts(cat.group)>1?'s':''}</span>
+      <select class="winner-select" onchange="setWinner('${cat.id}',this.value)">
+        <option value="">— not yet —</option>
+        ${cat.noms.map((n,i)=>`<option value="${i}" ${w===i?'selected':''}>${n.t}</option>`).join('')}
+      </select>
+      <span class="winner-check">${w!==undefined&&w!==null?'✅':''}</span>
+    </div>`;
+  }).join('');
+}
+async function setWinner(catId, val) {
+  if (!isHost) return;
+  const fresh = await loadRoom(); if (!fresh) return;
+  roomData = fresh;
+  if (!roomData.winners) roomData.winners={};
+  if (val==='') delete roomData.winners[catId];
+  else roomData.winners[catId] = parseInt(val);
+  await saveRoom(roomData);
+  buildWinnerList(); updateCatResults(); refreshUI();
+  showToast(val===''?'Winner cleared.':'Winner saved! Scores updated.');
+}
+
+// ── INVITE / QR ──────────────────────────────────────────────────────────────
+function buildHostPanel() {
+  document.getElementById('host-code-display').textContent = roomCode;
+  buildWinnerList();
+}
+
+function toggleQR() {
+  const container = document.getElementById('qr-container');
+  const isVisible = container.style.display === 'flex';
+  if (isVisible) {
+    container.style.display = 'none';
+    return;
+  }
+  container.style.display = 'flex';
+  if (qrDone) return;
+
+  const wrap = document.getElementById('qr-canvas-wrap');
+  wrap.innerHTML = '';
+
+  if (typeof QRCode === 'undefined') {
+    wrap.innerHTML = '<div style="color:var(--text-dim);font-style:italic;font-size:13px;padding:12px">QR library not loaded — share the room code directly.</div>';
+    return;
+  }
+
+  // Encode just the room code as plain text — scannable on any phone
+  try {
+    new QRCode(wrap, {
+      text: roomCode,
+      width: 200,
+      height: 200,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H
+    });
+    qrDone = true;
+  } catch(e) {
+    wrap.innerHTML = '<div style="color:#f87171;font-size:13px;padding:12px">Could not generate QR: ' + e.message + '</div>';
+  }
+}
+
+// ── BALLOT MODAL ─────────────────────────────────────────────────────────────
+function showBallot() {
+  const winners = roomData?.winners||{};
+  const {score,correct} = calcScore(myPicks, winners);
+  const picked = Object.keys(myPicks).length;
+  const revealed = Object.values(winners).filter(v=>v!==null&&v!==undefined).length;
+
+  document.getElementById('ballot-sub').textContent =
+    `${picked} of ${CATS.length} categories filled` + (revealed>0 ? ` · ${correct} correct so far` : '');
+
+  if (revealed > 0) {
+    document.getElementById('ballot-score-summary').innerHTML = `
+    <div class="modal-score-total">
+      <div class="modal-score-num">${score}</div>
+      <div class="modal-score-label">points out of ${revealed*Math.max(...Object.values(PTS))} possible so far</div>
+    </div>`;
+  } else {
+    document.getElementById('ballot-score-summary').innerHTML = '';
+  }
+
+  document.getElementById('ballot-rows').innerHTML = CATS.map(cat=>{
+    const pi = myPicks[cat.id];
+    const wi = winners[cat.id];
+    const hasPick = pi!==undefined;
+    const hasWinner = wi!==undefined && wi!==null;
+    const correct = hasPick && hasWinner && pi===wi;
+    const wrong   = hasPick && hasWinner && pi!==wi;
+    const pcls = cat.group==='major'?'pts-major':cat.group==='craft'?'pts-craft':'pts-short';
+    const p = pts(cat.group);
+    return `
+    <div class="summary-row">
+      <div class="summary-cat">
+        ${cat.name}
+        <span class="pts-badge ${pcls}" style="display:inline-block;margin-top:3px">${p}pt${p>1?'s':''}</span>
+      </div>
+      <div class="summary-right">
+        <span class="summary-pick ${correct?'correct':wrong?'wrong':''}">${hasPick?cat.noms[pi].t:'<span style="color:var(--text-dim);font-size:12px">—</span>'}</span>
+        ${correct?`<span class="result-label result-correct">+${p}pt${p>1?'s':''}</span>`:''}
+        ${wrong?'<span class="result-label result-wrong">✗</span>':''}
+        ${hasWinner&&!hasPick?`<span style="font-size:11px;color:var(--text-dim);font-style:italic">won: ${cat.noms[wi].t}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('modal-ballot').classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.getElementById('modal-ballot').addEventListener('click',function(e){if(e.target===this)closeModal('modal-ballot');});
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='leaderboard') updateLeaderboard();
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ── AUTO-JOIN FROM URL ────────────────────────────────────────────────────────
+(()=>{
+  // Try query string first (?room=XXXX), then hash (#room=XXXX) as fallback
+  let code = new URLSearchParams(window.location.search).get('room');
+  if (!code) code = new URLSearchParams(window.location.hash.replace(/^#\??/,'')).get('room');
+  if (code) document.getElementById('input-code').value = code.toUpperCase();
+})();
+</script>
+</body>
+</html>
